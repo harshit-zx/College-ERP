@@ -32,6 +32,10 @@ func (a Auth) CreateHashedPassword(p string) (string, error) {
 }
 
 func (a Auth) GenerateToken(id uint, email string, role string) (string, error) {
+
+	if a.Secret == "" {
+		return "", errors.New("JWT secret is missing")
+	}
 	if id == 0 || email == "" || role == "" {
 		return "", errors.New("required input are invalid")
 	}
@@ -42,6 +46,7 @@ func (a Auth) GenerateToken(id uint, email string, role string) (string, error) 
 		"role":    role,
 		"exp":     time.Now().Add(time.Hour * 24 * 30).Unix(),
 	})
+
 	tokenStr, err := token.SignedString([]byte(a.Secret))
 
 	if err != nil {
@@ -49,4 +54,17 @@ func (a Auth) GenerateToken(id uint, email string, role string) (string, error) 
 	}
 
 	return tokenStr, nil
+}
+
+func (a Auth) VerifyPassword(p string, h string) error {
+	if len(p) < 6 {
+		return errors.New("password does not match")
+	}
+	err := bcrypt.CompareHashAndPassword([]byte(h), []byte(p))
+
+	if err != nil {
+		return errors.New("password does not match")
+	}
+
+	return nil
 }

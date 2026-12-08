@@ -8,6 +8,7 @@ import (
 	"github.com/harshit-zx/backend/config"
 	"github.com/harshit-zx/backend/internal/api/rest"
 	"github.com/harshit-zx/backend/internal/api/rest/handlers"
+	"github.com/harshit-zx/backend/internal/helper"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )
@@ -32,9 +33,12 @@ func StartServer(config config.Appconfig) {
 	sqlDB.SetMaxIdleConns(10)
 	sqlDB.SetConnMaxLifetime(30 * time.Minute)
 
+	auth := helper.SetupAuth(config.Secret)
+
 	resthandler := &rest.RestHandler{
-		App: router,
-		DB:  db,
+		App:    router,
+		DB:     db,
+		Secret: auth,
 	}
 	setupRoutes(resthandler)
 

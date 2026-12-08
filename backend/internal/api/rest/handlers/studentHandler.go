@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"log"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -19,6 +20,7 @@ func SetupUserRoutes(rh *rest.RestHandler) {
 
 	student_service := services.StudentService{
 		Repo: repository.NewStudentRepository(rh.DB),
+		Auth: rh.Secret,
 	}
 	UserHandler := UserHandler{
 		svc: student_service,
@@ -27,7 +29,7 @@ func SetupUserRoutes(rh *rest.RestHandler) {
 	pubRoutes := router.Group("/users")
 
 	pubRoutes.POST("/register", UserHandler.Register)
-	pubRoutes.GET("/login", UserHandler.login)
+	pubRoutes.POST("/login", UserHandler.login)
 }
 
 func (h *UserHandler) Register(ctx *gin.Context) {
@@ -45,7 +47,7 @@ func (h *UserHandler) Register(ctx *gin.Context) {
 	token, err := h.svc.Signup(user)
 
 	if err != nil {
-
+		log.Println(err)
 		ctx.JSON(http.StatusInternalServerError, gin.H{
 			"message": "error on signup",
 		})
@@ -59,5 +61,30 @@ func (h *UserHandler) Register(ctx *gin.Context) {
 }
 
 func (h *UserHandler) login(ctx *gin.Context) {
-	// h.svc.Login()
+	LoginInput := dto.StudentLogin{}
+
+	err := ctx.ShouldBindJSON(&LoginInput)
+
+	if err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{
+			"message": "please provide valid input",
+		})
+
+		return
+	}
+
+	token, err := h.svc.Login(LoginInput.Email, LoginInput.Password)
+
+	if err != nil {
+		ctx.JSON(http.StatusUnauthorized, gin.H{
+			"message": "please provide correct user id and password",
+		})
+
+		return
+	}
+
+	ctx.JSON(http.StatusOK, gin.H{
+		"message": "Login",
+		"token":   token,
+	})
 }
